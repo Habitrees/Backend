@@ -17,13 +17,23 @@ class Challenge(models.Model):
         on_delete=models.CASCADE,
         related_name="created_challenges",
     )
+    group = models.OneToOneField(
+        "groups.HabitGroup",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="challenge",
+    )
     title = models.CharField(max_length=150)
     description = models.TextField(blank=True, default="")
     habit_kind = models.CharField(max_length=12, choices=Kind.choices)
     visibility = models.CharField(
         max_length=16,
         default="personal",
-        choices=[("personal", "Personal")],
+        choices=[
+            ("personal", "Personal"),
+            ("group", "Group"),
+        ],
     )
     status = models.CharField(
         max_length=16,
@@ -35,6 +45,22 @@ class Challenge(models.Model):
     class Meta:
         db_table = "challenges"
         indexes = [models.Index(fields=["created_by", "created_at"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        visibility="personal",
+                        group__isnull=True,
+                    )
+                    |
+                    models.Q(
+                        visibility="group",
+                        group__isnull=False,
+                    )
+                ),
+                name="challenge_visibility_matches_group",
+            ),
+        ]
 
 
 class ChallengeVersion(models.Model):

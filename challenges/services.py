@@ -267,7 +267,9 @@ def metrics(challenge, *, now=None):
             end_date = challenge_end_date(version.start_date, version.duration_days)
             if today < version.start_date:
                 habit_status = "upcoming"
-                progress = 0
+                # A rescheduled group challenge can retain completed historical periods.
+                if challenge.visibility != "group" or not successful_count:
+                    progress = 0
             elif today > end_date:
                 habit_status = "expired"
             else:
@@ -288,15 +290,22 @@ def metrics(challenge, *, now=None):
     }
 
 
-def set_log(challenge, day, data=None):
+def set_log(challenge, day, data=None, *, participant_user=None):
     """PUT replaces today's log; DELETE removes it. Caller locks the Challenge."""
     version = current_version(challenge)
     today = local_today(version)
     if day != today:
         raise ValidationError({"date": "فعلاً فقط ثبت یا لغو عملکرد امروز مجاز است."})
 
-    participation = challenge.participations.get(user=challenge.created_by)
-    ensure_periods(participation, version, today=today)
+    participation = challenge.participations.get(
+    user=participant_user or challenge.created_by
+    )
+
+    if challenge.visibility == "group":
+        from groups.services import ensure_member_periods
+        ensure_member_periods(participation, version, today=today)
+    else:
+        ensure_periods(participation, version, today=today)
 
     zone = ZoneInfo(version.timezone)
     boundary = day_start(day, zone)
@@ -435,12 +444,21 @@ def edit_personal_challenge(challenge, data):
     save_reminder(participation, reminder, current.timezone)
 
 
-def toggle_garden_visibility(challenge, *, show_in_garden):
+def toggle_garden_visibility(
+    challenge,
+    *,
+    show_in_garden,
+    participant_user=None,
+):
     """Select/deselect a habit plant, enforcing five slots per user."""
-    user = challenge.created_by
+
+    user = participant_user or challenge.created_by
     user_model = get_user_model()
-    # Locking the user serializes concurrent slot allocations for that owner.
+
+    # Locking the user serializes concurrent slot
+    # allocations for that owner.
     user_model.objects.select_for_update().get(pk=user.pk)
+
     participation = challenge.participations.get(user=user)
     plant = participation.plant
 
@@ -449,14 +467,25 @@ def toggle_garden_visibility(challenge, *, show_in_garden):
             owner_user=user,
             show_in_garden=True,
         ).exclude(pk=plant.pk).count()
+
         if selected_count >= MAX_GARDEN_SLOTS:
             raise ValidationError({
-                "show_in_garden": "باغچه حداکثر ۵ جایگاه دارد. ابتدا یک گیاه را از باغچه خارج کنید."
+                "show_in_garden": (
+                    "باغچه حداکثر ۵ جایگاه دارد. "
+                    "ابتدا یک گیاه را از باغچه خارج کنید."
+                )
             })
+
         plant.show_in_garden = True
         plant.garden_selected_at = timezone.now()
+
     else:
         plant.show_in_garden = False
         plant.garden_selected_at = None
 
-    plant.save(update_fields=["show_in_garden", "garden_selected_at"])
+    plant.save(
+        update_fields=[
+            "show_in_garden",
+            "garden_selected_at",
+        ]
+    )
