@@ -50,5 +50,6 @@ urlpatterns = [
         name="redoc",
     ),
     path("api/challenges/", include("challenges.urls")),
+    path("api/groups/", include("groups.urls")),
 
 ]

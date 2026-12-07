@@ -1,0 +1,2253 @@
+openapi: 3.0.3
+info:
+  title: Habitree API
+  version: 1.0.0
+  description: "\n    API documentation for Habitree application.\n\n    Habit tracking,
+    authentication,\n    challenges, garden and user management.\n    "
+paths:
+  /api/auth/csrf/:
+    get:
+      operationId: auth_csrf_retrieve
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: Authenticate user using phone number and password, then return
+        JWT tokens.
+      summary: User Login
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Login'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginSuccessResponse'
+          description: ''
+        '400':
+          description: Invalid credentials.
+        '429':
+          description: Too many login attempts.
+  /api/auth/password-reset/confirm/:
+    post:
+      operationId: auth_password_reset_confirm_create
+      description: Set a new password using a valid, short-lived password-reset token.
+      summary: Confirm Password Reset
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetConfirmResponse'
+          description: ''
+        '400':
+          description: Invalid token or password.
+        '429':
+          description: Too many requests.
+  /api/auth/password-reset/send-otp/:
+    post:
+      operationId: auth_password_reset_send_otp_create
+      description: Request a password reset OTP. A generic response is returned regardless
+        of account eligibility.
+      summary: Send Password Reset OTP
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetSendOTP'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetSendOTP'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetSendOTP'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OTPSendResponse'
+          description: ''
+        '400':
+          description: Invalid phone number.
+        '429':
+          description: Too many requests.
+  /api/auth/password-reset/verify-otp/:
+    post:
+      operationId: auth_password_reset_verify_otp_create
+      description: Verify the password reset OTP and issue a short-lived password-reset
+        token.
+      summary: Verify Password Reset OTP
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetVerifyOTP'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetVerifyOTP'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetVerifyOTP'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetVerifyOTPResponse'
+          description: ''
+        '400':
+          description: Invalid, expired or already used OTP.
+        '429':
+          description: Too many verification attempts.
+  /api/auth/register/complete/:
+    post:
+      operationId: auth_register_complete_create
+      description: Create a new account using a valid registration token issued after
+        successful OTP verification.
+      summary: Complete Registration
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterComplete'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterComplete'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterComplete'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterSuccessResponse'
+          description: ''
+        '400':
+          description: Invalid registration token or password.
+        '409':
+          description: Phone number or username already exists.
+  /api/auth/register/send-otp/:
+    post:
+      operationId: auth_register_send_otp_create
+      description: Send a six-digit verification code to user's mobile number.
+      summary: Send Registration OTP
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterSendOTP'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterSendOTP'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterSendOTP'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OTPSendResponse'
+          description: ''
+        '400':
+          description: Invalid phone number.
+        '409':
+          description: Phone number already registered.
+        '429':
+          description: OTP resend cooldown.
+        '502':
+          description: SMS provider error.
+  /api/auth/register/verify-otp/:
+    post:
+      operationId: auth_register_verify_otp_create
+      description: Verify the registration OTP without creating a user. Returns a
+        short-lived registration token.
+      summary: Verify Registration OTP
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterVerifyOTP'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterVerifyOTP'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterVerifyOTP'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterVerifyOTPResponse'
+          description: ''
+        '400':
+          description: Invalid or expired OTP.
+        '409':
+          description: Phone number already registered.
+  /api/auth/token/blacklist/:
+    post:
+      operationId: auth_token_blacklist_create
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/auth/token/refresh/:
+    post:
+      operationId: auth_token_refresh_create
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/challenges/:
+    get:
+      operationId: challenges_retrieve
+      parameters:
+      - in: query
+        name: filter
+        schema:
+          type: string
+          enum:
+          - all
+          - completed
+          - today
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          enum:
+          - newest
+          - oldest
+          - progress
+          - streak
+      tags:
+      - Challenges
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeList'
+          description: ''
+    post:
+      operationId: challenges_create
+      tags:
+      - Challenges
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChallengeCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChallengeCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChallengeCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeRead'
+          description: ''
+  /api/challenges/{id}/:
+    get:
+      operationId: challenges_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Challenges
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeRead'
+          description: ''
+    patch:
+      operationId: challenges_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Challenges
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedChallengeCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedChallengeCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedChallengeCreate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeRead'
+          description: ''
+    delete:
+      operationId: challenges_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Challenges
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/challenges/{id}/garden/:
+    patch:
+      operationId: challenges_garden_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Garden
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGardenToggle'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGardenToggle'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGardenToggle'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeRead'
+          description: ''
+  /api/challenges/{id}/logs/{day}/:
+    put:
+      operationId: challenges_logs_update
+      parameters:
+      - in: path
+        name: day
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Challenges
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LogInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogInput'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeRead'
+          description: ''
+    delete:
+      operationId: challenges_logs_destroy
+      parameters:
+      - in: path
+        name: day
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Challenges
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/challenges/garden/:
+    get:
+      operationId: challenges_garden_retrieve
+      parameters:
+      - in: query
+        name: filter
+        schema:
+          type: string
+          enum:
+          - all
+          - completed
+          - growing
+      tags:
+      - Garden
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/groups/:
+    get:
+      operationId: groups_retrieve
+      parameters:
+      - in: query
+        name: filter
+        schema:
+          type: string
+          enum:
+          - all
+          - completed
+          - today
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          enum:
+          - newest
+          - oldest
+          - progress
+          - streak
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupList'
+          description: ''
+    post:
+      operationId: groups_create
+      tags:
+      - Groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupCreateInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GroupCreateInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GroupCreateInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupRead'
+          description: ''
+  /api/groups/{id}/:
+    get:
+      operationId: groups_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupRead'
+          description: ''
+    patch:
+      operationId: groups_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGroupPatchInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGroupPatchInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGroupPatchInput'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupRead'
+          description: ''
+    delete:
+      operationId: groups_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/groups/{id}/invitations/:
+    get:
+      operationId: groups_invitations_list_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvitationRead'
+          description: ''
+    post:
+      operationId: groups_invitations_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvitationRead'
+          description: ''
+  /api/groups/{id}/invitations/{invitation_id}/:
+    delete:
+      operationId: groups_invitations_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: invitation_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/groups/{id}/invite-link/:
+    get:
+      operationId: groups_invite_link_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkCreated'
+          description: ''
+    post:
+      operationId: groups_invite_link_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LinkInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LinkInput'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkCreated'
+          description: ''
+    delete:
+      operationId: groups_invite_link_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/groups/{id}/join/:
+    post:
+      operationId: groups_join_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupRead'
+          description: ''
+  /api/groups/{id}/leave/:
+    post:
+      operationId: groups_leave_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/groups/{id}/logs/{day}/:
+    put:
+      operationId: groups_logs_update
+      parameters:
+      - in: path
+        name: day
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LogInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogInput'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupRead'
+          description: ''
+    delete:
+      operationId: groups_logs_destroy
+      parameters:
+      - in: path
+        name: day
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/groups/{id}/members/{member_id}/:
+    delete:
+      operationId: groups_members_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: member_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/groups/{id}/members/{member_id}/warn/:
+    post:
+      operationId: groups_members_warn_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: member_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarningInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WarningInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WarningInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarningRead'
+          description: ''
+  /api/groups/{id}/my-settings/:
+    patch:
+      operationId: groups_my_settings_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPersonalSettingsInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPersonalSettingsInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPersonalSettingsInput'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupRead'
+          description: ''
+  /api/groups/invitations/:
+    get:
+      operationId: groups_invitations_list
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - all
+          - pending
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvitationRead'
+          description: ''
+  /api/groups/invitations/{invitation_id}/respond/:
+    post:
+      operationId: groups_invitations_respond_create
+      parameters:
+      - in: path
+        name: invitation_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteResponseInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteResponseInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteResponseInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupInvitationDecision'
+          description: ''
+  /api/groups/join-link/:
+    post:
+      operationId: groups_join_link_create
+      tags:
+      - Groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinLinkInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JoinLinkInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JoinLinkInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupRead'
+          description: ''
+  /api/groups/search/:
+    get:
+      operationId: groups_search_retrieve
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: offset
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicGroupSearchResponse'
+          description: ''
+  /api/groups/users/search/:
+    get:
+      operationId: groups_users_search_retrieve
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: offset
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupUserSearchResponse'
+          description: ''
+  /api/groups/warnings/:
+    get:
+      operationId: groups_warnings_list
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WarningRead'
+          description: ''
+  /api/groups/warnings/{warning_id}/read/:
+    post:
+      operationId: groups_warnings_read_create
+      parameters:
+      - in: path
+        name: warning_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarningRead'
+          description: ''
+components:
+  schemas:
+    ActionEnum:
+      enum:
+      - accept
+      - reject
+      type: string
+      description: |-
+        * `accept` - accept
+        * `reject` - reject
+    ChallengeCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 2000
+        habit_kind:
+          $ref: '#/components/schemas/HabitKindEnum'
+        start_date:
+          type: string
+        duration_days:
+          type: integer
+          maximum: 730
+          minimum: 1
+          nullable: true
+          default: 40
+        goal_type:
+          $ref: '#/components/schemas/GoalTypeEnum'
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+          maxLength: 32
+        period_type:
+          $ref: '#/components/schemas/PeriodTypeEnum'
+        schedule_rule:
+          $ref: '#/components/schemas/ScheduleRule'
+        streak_policy:
+          allOf:
+          - $ref: '#/components/schemas/StreakPolicyEnum'
+          default: strict
+        policy_config: {}
+        plant:
+          $ref: '#/components/schemas/PlantInput'
+        reminder:
+          $ref: '#/components/schemas/ReminderInput'
+      required:
+      - goal_type
+      - habit_kind
+      - period_type
+      - plant
+      - start_date
+      - title
+    ChallengeList:
+      type: object
+      properties:
+        counts:
+          $ref: '#/components/schemas/TabCounts'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChallengeRead'
+      required:
+      - counts
+      - results
+    ChallengeRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+        habit_kind:
+          $ref: '#/components/schemas/HabitKindEnum'
+        visibility:
+          $ref: '#/components/schemas/ChallengeReadVisibilityEnum'
+        status:
+          $ref: '#/components/schemas/ChallengeReadStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        goal:
+          type: string
+          readOnly: true
+        schedule:
+          type: string
+          readOnly: true
+        rules:
+          type: string
+          readOnly: true
+        plant:
+          type: string
+          readOnly: true
+        reminder:
+          type: string
+          readOnly: true
+        participation_id:
+          type: string
+          readOnly: true
+        participation_status:
+          type: string
+          readOnly: true
+        progress_percentage:
+          type: integer
+          readOnly: true
+        completed_periods:
+          type: integer
+          readOnly: true
+        total_periods:
+          type: integer
+          readOnly: true
+        current_streak:
+          type: integer
+          readOnly: true
+        best_streak:
+          type: integer
+          readOnly: true
+        streak_unit:
+          type: string
+          readOnly: true
+        local_date:
+          type: string
+          readOnly: true
+        due_today:
+          type: boolean
+          readOnly: true
+        done_today:
+          type: boolean
+          readOnly: true
+        today_log:
+          readOnly: true
+          nullable: true
+        habit_status:
+          type: string
+          readOnly: true
+      required:
+      - best_streak
+      - completed_periods
+      - created_at
+      - current_streak
+      - done_today
+      - due_today
+      - goal
+      - habit_kind
+      - habit_status
+      - id
+      - local_date
+      - participation_id
+      - participation_status
+      - plant
+      - progress_percentage
+      - reminder
+      - rules
+      - schedule
+      - streak_unit
+      - title
+      - today_log
+      - total_periods
+    ChallengeReadStatusEnum:
+      enum:
+      - active
+      - archived
+      type: string
+      description: |-
+        * `active` - Active
+        * `archived` - Archived
+    ChallengeReadVisibilityEnum:
+      enum:
+      - personal
+      - group
+      type: string
+      description: |-
+        * `personal` - Personal
+        * `group` - Group
+    GoalTypeEnum:
+      enum:
+      - time
+      - count
+      - binary
+      type: string
+      description: |-
+        * `time` - Time
+        * `count` - Count
+        * `binary` - Binary
+    GroupChallengeInput:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 2000
+        habit_kind:
+          $ref: '#/components/schemas/HabitKindEnum'
+        start_date:
+          type: string
+        duration_days:
+          type: integer
+          maximum: 730
+          minimum: 1
+          nullable: true
+          default: 40
+        goal_type:
+          $ref: '#/components/schemas/GoalTypeEnum'
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+          maxLength: 32
+        period_type:
+          $ref: '#/components/schemas/PeriodTypeEnum'
+        schedule_rule:
+          $ref: '#/components/schemas/ScheduleRule'
+        streak_policy:
+          allOf:
+          - $ref: '#/components/schemas/StreakPolicyEnum'
+          default: strict
+        policy_config: {}
+        plant:
+          $ref: '#/components/schemas/PlantInput'
+        reminder:
+          $ref: '#/components/schemas/ReminderInput'
+      required:
+      - goal_type
+      - habit_kind
+      - period_type
+      - start_date
+      - title
+    GroupChallengePatchInput:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+          maxLength: 2000
+        habit_kind:
+          $ref: '#/components/schemas/HabitKindEnum'
+        start_date:
+          type: string
+        duration_days:
+          type: integer
+          maximum: 730
+          minimum: 1
+          nullable: true
+        goal_type:
+          $ref: '#/components/schemas/GoalTypeEnum'
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+          maxLength: 32
+        period_type:
+          $ref: '#/components/schemas/PeriodTypeEnum'
+        schedule_rule:
+          $ref: '#/components/schemas/ScheduleRule'
+        streak_policy:
+          $ref: '#/components/schemas/StreakPolicyEnum'
+        policy_config: {}
+        plant:
+          $ref: '#/components/schemas/PlantInput'
+        reminder:
+          $ref: '#/components/schemas/ReminderInput'
+    GroupCreateInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        goal:
+          type: string
+          maxLength: 2000
+        description:
+          type: string
+          default: ''
+          maxLength: 2000
+        visibility:
+          allOf:
+          - $ref: '#/components/schemas/Visibility076Enum'
+          default: private
+        join_policy:
+          $ref: '#/components/schemas/JoinPolicyAdeEnum'
+        warning_after_days:
+          type: integer
+          maximum: 730
+          minimum: 1
+          nullable: true
+        challenge:
+          $ref: '#/components/schemas/GroupChallengeInput'
+        invitee_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 50
+      required:
+      - challenge
+      - goal
+      - name
+    GroupInvitationDecision:
+      type: object
+      properties:
+        invitation:
+          $ref: '#/components/schemas/InvitationRead'
+        group:
+          allOf:
+          - $ref: '#/components/schemas/GroupRead'
+          nullable: true
+      required:
+      - group
+      - invitation
+    GroupList:
+      type: object
+      properties:
+        counts:
+          $ref: '#/components/schemas/TabCounts'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupRead'
+      required:
+      - counts
+      - results
+    GroupRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        group_code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        goal:
+          type: string
+        description:
+          type: string
+        visibility:
+          $ref: '#/components/schemas/Visibility076Enum'
+        join_policy:
+          $ref: '#/components/schemas/JoinPolicy2ffEnum'
+        warning_after_days:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        my_role:
+          type: string
+          readOnly: true
+        can_edit:
+          type: boolean
+          readOnly: true
+        member_count:
+          type: integer
+          readOnly: true
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberSummary'
+          readOnly: true
+        challenge:
+          allOf:
+          - $ref: '#/components/schemas/ChallengeRead'
+          readOnly: true
+        version_effective_from:
+          type: string
+          format: date-time
+          readOnly: true
+        today_goal:
+          readOnly: true
+          nullable: true
+        progress_percentage:
+          type: integer
+          readOnly: true
+      required:
+      - can_edit
+      - challenge
+      - created_at
+      - created_by
+      - goal
+      - group_code
+      - id
+      - member_count
+      - members
+      - my_role
+      - name
+      - progress_percentage
+      - today_goal
+      - updated_at
+      - version_effective_from
+    GroupSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        group_code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        goal:
+          type: string
+        description:
+          type: string
+        visibility:
+          $ref: '#/components/schemas/Visibility076Enum'
+        join_policy:
+          $ref: '#/components/schemas/JoinPolicy2ffEnum'
+        member_count:
+          type: integer
+          readOnly: true
+        is_member:
+          type: boolean
+          readOnly: true
+        challenge_title:
+          type: string
+          readOnly: true
+      required:
+      - challenge_title
+      - goal
+      - group_code
+      - id
+      - is_member
+      - member_count
+      - name
+    GroupUserSearchResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummary'
+        next_offset:
+          type: integer
+          nullable: true
+      required:
+      - next_offset
+      - results
+    HabitKindEnum:
+      enum:
+      - positive
+      - negative
+      type: string
+      description: |-
+        * `positive` - Positive
+        * `negative` - Negative
+    InvitationRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        group:
+          type: integer
+        group_name:
+          type: string
+          readOnly: true
+        challenge_title:
+          type: string
+          readOnly: true
+        inviter:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        invitee:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvitationReadStatusEnum'
+          default: pending
+        expires_at:
+          type: string
+          format: date-time
+        responded_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - challenge_title
+      - created_at
+      - expires_at
+      - group
+      - group_name
+      - id
+      - invitee
+      - inviter
+    InvitationReadStatusEnum:
+      enum:
+      - pending
+      - accepted
+      - rejected
+      - revoked
+      - expired
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `accepted` - Accepted
+        * `rejected` - Rejected
+        * `revoked` - Revoked
+        * `expired` - Expired
+    InviteInput:
+      type: object
+      properties:
+        user_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 50
+          minItems: 1
+      required:
+      - user_ids
+    InviteResponseInput:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+      required:
+      - action
+    JoinLinkInput:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 43
+          pattern: ^[A-Za-z0-9_-]{43}$
+      required:
+      - token
+    JoinPolicy2ffEnum:
+      enum:
+      - open
+      - invite_only
+      type: string
+      description: |-
+        * `open` - Open
+        * `invite_only` - Invite only
+    JoinPolicyAdeEnum:
+      enum:
+      - open
+      - invite_only
+      type: string
+      description: |-
+        * `open` - open
+        * `invite_only` - invite_only
+    LinkCreated:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        token:
+          type: string
+        share_path:
+          type: string
+      required:
+      - created_at
+      - expires_at
+      - id
+      - share_path
+      - token
+    LinkInput:
+      type: object
+      properties:
+        expires_in_days:
+          type: integer
+          maximum: 30
+          minimum: 1
+          default: 7
+    LogInput:
+      type: object
+      properties:
+        numeric_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        binary_value:
+          type: boolean
+          nullable: true
+        note:
+          type: string
+          default: ''
+          maxLength: 500
+    Login:
+      type: object
+      properties:
+        remember_me:
+          type: boolean
+          default: false
+        phone:
+          type: string
+          maxLength: 32
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - password
+      - phone
+    LoginSuccessResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        user:
+          $ref: '#/components/schemas/LoginUserResponse'
+        access:
+          type: string
+      required:
+      - access
+      - detail
+      - user
+    LoginUserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        phone:
+          type: string
+        username:
+          type: string
+        full_name:
+          type: string
+      required:
+      - full_name
+      - id
+      - phone
+      - username
+    MemberSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        role:
+          type: string
+        joined_at:
+          type: string
+          format: date-time
+        progress_percentage:
+          type: integer
+        completed_periods:
+          type: integer
+        total_periods:
+          type: integer
+        current_streak:
+          type: integer
+        best_streak:
+          type: integer
+        due_today:
+          type: boolean
+        done_today:
+          type: boolean
+        habit_status:
+          type: string
+      required:
+      - best_streak
+      - completed_periods
+      - current_streak
+      - done_today
+      - due_today
+      - habit_status
+      - id
+      - joined_at
+      - progress_percentage
+      - role
+      - total_periods
+      - user
+    OTPSendResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        expires_in:
+          type: integer
+        resend_after:
+          type: integer
+      required:
+      - detail
+      - expires_in
+      - resend_after
+    PasswordResetConfirm:
+      type: object
+      properties:
+        reset_token:
+          type: string
+          writeOnly: true
+        new_password:
+          type: string
+          writeOnly: true
+        confirm_password:
+          type: string
+          writeOnly: true
+      required:
+      - confirm_password
+      - new_password
+      - reset_token
+    PasswordResetConfirmResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    PasswordResetSendOTP:
+      type: object
+      properties:
+        phone:
+          type: string
+          maxLength: 32
+      required:
+      - phone
+    PasswordResetVerifyOTP:
+      type: object
+      properties:
+        phone:
+          type: string
+          maxLength: 32
+        code:
+          type: string
+          pattern: ^\d{6}$
+      required:
+      - code
+      - phone
+    PasswordResetVerifyOTPResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        reset_token:
+          type: string
+        expires_in:
+          type: integer
+      required:
+      - detail
+      - expires_in
+      - reset_token
+    PatchedChallengeCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+          default: ''
+          maxLength: 2000
+        habit_kind:
+          $ref: '#/components/schemas/HabitKindEnum'
+        start_date:
+          type: string
+        duration_days:
+          type: integer
+          maximum: 730
+          minimum: 1
+          nullable: true
+          default: 40
+        goal_type:
+          $ref: '#/components/schemas/GoalTypeEnum'
+        target_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+          maxLength: 32
+        period_type:
+          $ref: '#/components/schemas/PeriodTypeEnum'
+        schedule_rule:
+          $ref: '#/components/schemas/ScheduleRule'
+        streak_policy:
+          allOf:
+          - $ref: '#/components/schemas/StreakPolicyEnum'
+          default: strict
+        policy_config: {}
+        plant:
+          $ref: '#/components/schemas/PlantInput'
+        reminder:
+          $ref: '#/components/schemas/ReminderInput'
+    PatchedGardenToggle:
+      type: object
+      properties:
+        show_in_garden:
+          type: boolean
+    PatchedGroupPatchInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        goal:
+          type: string
+          maxLength: 2000
+        description:
+          type: string
+          maxLength: 2000
+        visibility:
+          $ref: '#/components/schemas/Visibility076Enum'
+        join_policy:
+          $ref: '#/components/schemas/JoinPolicyAdeEnum'
+        warning_after_days:
+          type: integer
+          maximum: 730
+          minimum: 1
+          nullable: true
+        challenge:
+          $ref: '#/components/schemas/GroupChallengePatchInput'
+    PatchedPersonalSettingsInput:
+      type: object
+      properties:
+        plant:
+          $ref: '#/components/schemas/PlantInput'
+        reminder:
+          $ref: '#/components/schemas/ReminderInput'
+    PeriodTypeEnum:
+      enum:
+      - daily
+      - weekly
+      - monthly
+      type: string
+      description: |-
+        * `daily` - Daily
+        * `weekly` - Weekly
+        * `monthly` - Monthly
+    PlantInput:
+      type: object
+      properties:
+        species:
+          $ref: '#/components/schemas/SpeciesEnum'
+        nickname:
+          type: string
+          default: ''
+          maxLength: 100
+      required:
+      - species
+    PublicGroupSearchResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupSummary'
+        next_offset:
+          type: integer
+          nullable: true
+      required:
+      - next_offset
+      - results
+    RegisterComplete:
+      type: object
+      properties:
+        registration_token:
+          type: string
+          writeOnly: true
+        username:
+          type: string
+          maxLength: 30
+          minLength: 3
+        full_name:
+          type: string
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+        confirm_password:
+          type: string
+          writeOnly: true
+        timezone:
+          type: string
+          default: UTC
+          maxLength: 64
+        locale:
+          type: string
+          default: fa-IR
+          maxLength: 16
+        terms_accepted:
+          type: boolean
+      required:
+      - confirm_password
+      - full_name
+      - password
+      - registration_token
+      - terms_accepted
+      - username
+    RegisterSendOTP:
+      type: object
+      properties:
+        phone:
+          type: string
+          maxLength: 32
+      required:
+      - phone
+    RegisterSuccessResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        user:
+          $ref: '#/components/schemas/RegisterUserResponse'
+        access:
+          type: string
+      required:
+      - access
+      - detail
+      - user
+    RegisterUserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        phone:
+          type: string
+        username:
+          type: string
+        full_name:
+          type: string
+      required:
+      - full_name
+      - id
+      - phone
+      - username
+    RegisterVerifyOTP:
+      type: object
+      properties:
+        phone:
+          type: string
+          maxLength: 32
+        code:
+          type: string
+          pattern: ^\d{6}$
+      required:
+      - code
+      - phone
+    RegisterVerifyOTPResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        registration_token:
+          type: string
+        expires_in:
+          type: integer
+      required:
+      - detail
+      - expires_in
+      - registration_token
+    ReminderInput:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: false
+        local_time:
+          type: string
+          format: time
+          nullable: true
+        message:
+          type: string
+          default: ''
+          maxLength: 500
+    ScheduleRule:
+      type: object
+      properties:
+        weekdays:
+          type: array
+          items:
+            type: integer
+            maximum: 6
+            minimum: 0
+        month_day:
+          type: integer
+          maximum: 31
+          minimum: 1
+    SpeciesEnum:
+      enum:
+      - pothos
+      - sansevieria
+      - orchid
+      type: string
+      description: |-
+        * `pothos` - پتوس
+        * `sansevieria` - سانسوریا
+        * `orchid` - ارکیده
+    StreakPolicyEnum:
+      enum:
+      - strict
+      - flexible
+      type: string
+      description: |-
+        * `strict` - Strict
+        * `flexible` - Flexible
+    TabCounts:
+      type: object
+      properties:
+        all:
+          type: integer
+        today:
+          type: integer
+        completed:
+          type: integer
+      required:
+      - all
+      - completed
+      - today
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        full_name:
+          type: string
+      required:
+      - full_name
+      - id
+      - username
+    Visibility076Enum:
+      enum:
+      - public
+      - private
+      type: string
+      description: |-
+        * `public` - Public
+        * `private` - Private
+    WarningInput:
+      type: object
+      properties:
+        message:
+          type: string
+          maxLength: 500
+      required:
+      - message
+    WarningRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        group:
+          type: integer
+        group_name:
+          type: string
+          readOnly: true
+        sender:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        recipient:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        message:
+          type: string
+          maxLength: 500
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - group
+      - group_name
+      - id
+      - message
+      - recipient
+      - sender
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

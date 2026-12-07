@@ -296,22 +296,37 @@ class ChallengeLogView(APIView):
             )
             set_log(challenge, gregorian_day)
         return Response(representation(request.user, pk))
-
-
+    
 class GardenView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
         tags=["Garden"],
-        parameters=[OpenApiParameter("filter", str, enum=["all", "growing", "completed"])],
+        parameters=[
+            OpenApiParameter(
+                "filter",
+                str,
+                enum=["all", "growing", "completed"],
+            )
+        ],
     )
     def get(self, request):
-        selected = request.query_params.get("filter", "all")
-        if selected not in ("all", "growing", "completed"):
-            raise serializers.ValidationError({"filter": "فیلتر باغچه معتبر نیست."})
+        from groups.models import HabitGroup
+        from groups.services import lock_group, load_group
+        from rest_framework.exceptions import NotFound
 
+        selected = request.query_params.get("filter", "all")
+
+        if selected not in ("all", "growing", "completed"):
+            raise serializers.ValidationError({
+                "filter": "فیلتر باغچه معتبر نیست."
+            })
+
+        # Personal challenges
         ensure_user_periods(request.user)
+
         items = list(read_queryset(request.user))
+
         for item in items:
             item.stats = metrics(item)
 
@@ -319,37 +334,125 @@ class GardenView(APIView):
             item for item in items
             if item.own_participations[0].plant.show_in_garden
         ]
+
+        # Group challenges
+        group_ids = list(
+            HabitGroup.objects.filter(
+                memberships__user=request.user,
+                memberships__status="active",
+                challenge__status="active",
+                challenge__participations__user=request.user,
+                challenge__participations__plant__show_in_garden=True,
+            ).values_list("pk", flat=True).distinct()
+        )
+
+        for group_id in group_ids:
+            with transaction.atomic():
+                try:
+                    group = load_group(
+                        lock_group(group_id),
+                        request.user,
+                    )
+                except NotFound:
+                    continue
+
+                if group.challenge.own_participations[0].plant.show_in_garden:
+                    selected_items.append(group.challenge)
+
+        # Garden filters
         growing_items = [
             item for item in selected_items
             if item.stats["progress_percentage"] < 100
         ]
+
         completed_items = [
             item for item in selected_items
             if item.stats["progress_percentage"] >= 100
         ]
+
         groups = {
             "all": selected_items,
             "growing": growing_items,
             "completed": completed_items,
         }
+
         return Response({
             "slots_total": 5,
             "slots_used": len(selected_items),
-            "counts": {key: len(value) for key, value in groups.items()},
-            "results": ChallengeReadSerializer(groups[selected], many=True).data,
+            "counts": {
+                key: len(value)
+                for key, value in groups.items()
+            },
+            "results": ChallengeReadSerializer(
+                groups[selected],
+                many=True,
+            ).data,
         })
 
 
 class GardenToggleView(APIView):
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(tags=["Garden"], request=GardenToggleSerializer, responses=ChallengeReadSerializer)
+    @extend_schema(
+        tags=["Garden"],
+        request=GardenToggleSerializer,
+        responses=ChallengeReadSerializer,
+    )
     def patch(self, request, pk):
+        from groups.models import HabitGroup
+        from groups.services import lock_group, membership, load_group
+
+        data = validate_input(
+            GardenToggleSerializer,
+            request.data,
+            request,
+        )
+
         with transaction.atomic():
+
+            # Check whether this is a group challenge.
+            group_id = HabitGroup.objects.filter(
+                challenge__pk=pk,
+                challenge__status="active",
+            ).values_list("pk", flat=True).first()
+
+            if group_id is not None:
+
+                group = lock_group(group_id)
+
+                # Only active members may access the group.
+                membership(group, request.user)
+
+                toggle_garden_visibility(
+                    group.challenge,
+                    show_in_garden=data["show_in_garden"],
+                    participant_user=request.user,
+                )
+
+                group = load_group(
+                    group,
+                    request.user,
+                )
+
+                return Response(
+                    ChallengeReadSerializer(
+                        group.challenge
+                    ).data
+                )
+
+            # Personal challenge
             challenge = get_object_or_404(
-                owned_challenges(request.user).select_for_update(of=("self",)),
+                owned_challenges(
+                    request.user
+                ).select_for_update(of=("self",)),
                 pk=pk,
             )
-            data = validate_input(GardenToggleSerializer, request.data, request)
-            toggle_garden_visibility(challenge, show_in_garden=data["show_in_garden"])
-        return Response(representation(request.user, pk))
+
+            toggle_garden_visibility(
+                challenge,
+                show_in_garden=data["show_in_garden"],
+            )
+
+        return Response(
+            representation(request.user, pk)
+        )

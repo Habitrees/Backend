@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "accounts",
     "challenges.apps.ChallengesConfig",
+    "groups.apps.GroupsConfig",
 ]
 
 MIDDLEWARE = [
