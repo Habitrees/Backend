@@ -36,6 +36,18 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+      redis:
+        image: redis:7-alpine
+
+        ports:
+          - 6379:6379
+
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
     env:
       DJANGO_SECRET_KEY: ci-only-secret-key
       DJANGO_DEBUG: "0"
@@ -47,6 +59,8 @@ jobs:
 
       DB_HOST: 127.0.0.1
       DB_PORT: "5432"
+
+      REDIS_URL: redis://127.0.0.1:6379/0
 
       CORS_ALLOWED_ORIGINS: http://localhost:5173
 
@@ -89,6 +103,7 @@ jobs:
           POSTGRES_PASSWORD=ci_test_password
           DB_HOST=db
           DB_PORT=5432
+          REDIS_URL=redis://redis:6379/0
           CORS_ALLOWED_ORIGINS=http://localhost:5173
           EOF
 
