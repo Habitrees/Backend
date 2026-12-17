@@ -1,5 +1,9 @@
 from django.urls import path
 from . import views
+from .chat_views import (
+    GroupMessageListView,
+    GroupChatTicketView,
+)
 
 app_name = 'groups'
 urlpatterns = [
@@ -21,4 +25,15 @@ urlpatterns = [
     path('<int:pk>/invite-link/', views.InviteLinkView.as_view(), name='invite-link'),
     path('<int:pk>/logs/<str:day>/', views.GroupLogView.as_view(), name='log'),
     path('<int:pk>/my-settings/', views.PersonalSettingsView.as_view(), name='my-settings'),
+    path(
+        "<int:pk>/messages/",
+        GroupMessageListView.as_view(),
+        name="group-messages",
+    ),
+
+    path(
+        "<int:pk>/chat-ticket/",
+        GroupChatTicketView.as_view(),
+        name="group-chat-ticket",
+    ),
 ]

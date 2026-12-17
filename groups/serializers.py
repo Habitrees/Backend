@@ -206,3 +206,30 @@ class WarningRead(serializers.ModelSerializer):
     class Meta:
         model = GroupWarning
         fields = ['id', 'group', 'group_name', 'sender', 'recipient', 'message', 'created_at', 'read_at']
+
+
+
+from rest_framework import serializers
+from .models import GroupMessage
+
+
+class GroupMessageSerializer(serializers.ModelSerializer):
+    sender = serializers.SerializerMethodField()
+
+    class Meta:
+        model = GroupMessage
+        fields = [
+            "id",
+            "group_id",
+            "sender",
+            "content",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_sender(self, obj):
+        return {
+            "id": obj.sender.user_id,
+            "member_id": obj.sender_id,
+            "full_name": obj.sender.user.full_name,
+        }
