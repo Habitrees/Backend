@@ -86,3 +86,38 @@ class GroupWarning(models.Model):
     class Meta:
         db_table = 'group_warnings'
         indexes = [models.Index(fields=['recipient', 'created_at'], name='group_warning_recipient_idx')]
+
+
+class GroupMessage(models.Model):
+    group = models.ForeignKey(
+        HabitGroup,
+        on_delete=models.CASCADE,
+        related_name="messages",
+    )
+
+    sender = models.ForeignKey(
+        GroupMember,
+        on_delete=models.CASCADE,
+        related_name="sent_messages",
+    )
+
+    content = models.TextField(max_length=2000)
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        db_table = "group_messages"
+
+        ordering = ["-created_at", "-id"]
+
+        indexes = [
+            models.Index(
+                fields=["group", "created_at"],
+                name="group_message_time_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Message {self.pk} in group {self.group_id}"
