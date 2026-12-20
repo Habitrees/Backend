@@ -52,4 +52,6 @@ urlpatterns = [
     path("api/challenges/", include("challenges.urls")),
     path("api/groups/", include("groups.urls")),
 
+    path("api/reports/", include("reports.urls")),
+
 ]
