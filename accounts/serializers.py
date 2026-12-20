@@ -316,3 +316,104 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 class PasswordResetConfirmResponseSerializer(serializers.Serializer):
 
     detail = serializers.CharField()
+
+
+
+
+from challenges.serializers import JalaliDateField
+from django.utils import timezone
+
+class ProfileSerializer(serializers.ModelSerializer):
+
+    birth_date = JalaliDateField(
+        required=False,
+        allow_null=True
+    )
+
+    email = serializers.EmailField(
+        required=False,
+        allow_blank=True
+    )
+
+    class Meta:
+        model = User
+
+        fields = (
+            "id",
+            "phone",
+            "username",
+            "full_name",
+            "email",
+            "birth_date",
+            "created_at",
+        )
+
+        read_only_fields = (
+            "id",
+            "phone",
+            "created_at",
+        )
+
+    def validate_username(self, value):
+
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "نام کاربری نمی‌تواند خالی باشد."
+            )
+
+        return value
+
+    def validate_full_name(self, value):
+
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "نام و نام خانوادگی نمی‌تواند خالی باشد."
+            )
+
+        return value
+
+    def validate_birth_date(self, value):
+
+        if value and value > timezone.localdate():
+            raise serializers.ValidationError(
+                "تاریخ تولد نمی‌تواند در آینده باشد."
+            )
+
+        return value
+
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+
+    current_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+        style={"input_type": "password"}
+    )
+
+    new_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+        style={"input_type": "password"}
+    )
+
+    confirm_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+        style={"input_type": "password"}
+    )
+
+    def validate(self, attrs):
+
+        if attrs["new_password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({
+                "confirm_password": (
+                    "تکرار رمز عبور با رمز جدید مطابقت ندارد."
+                )
+            })
+
+        return attrs
