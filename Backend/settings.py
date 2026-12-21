@@ -48,6 +48,7 @@ ALLOWED_HOSTS = [
 # Application definition
 
 INSTALLED_APPS = [
+    "reports.apps.ReportsConfig",
     "daphne",
     "channels",
     "rest_framework_simplejwt.token_blacklist",
