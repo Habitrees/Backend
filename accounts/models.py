@@ -99,6 +99,16 @@ class User(AbstractBaseUser, PermissionsMixin):
         max_length=150
     )
 
+    email = models.EmailField(
+        blank=True,
+        default=""
+    )
+
+    birth_date = models.DateField(
+        null=True,
+        blank=True
+    )
+
     phone_verified_at = models.DateTimeField(
         null=True,
         blank=True

@@ -39,7 +39,10 @@ from .serializers import (
     RegisterVerifyOTPSerializer,
     RegisterVerifyOTPResponseSerializer,
     RegisterCompleteSerializer,
+    ProfileSerializer,
+    ChangePasswordSerializer,
 )
+
 from .services import OTPProviderError, send_otp_sms
 from .throttles import (
     LoginRateThrottle,
@@ -52,7 +55,8 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 
 from rest_framework_simplejwt.exceptions import TokenError
-
+from rest_framework import generics
+from rest_framework.permissions import IsAuthenticated
 
 logger = logging.getLogger(__name__)
 
@@ -1176,3 +1180,146 @@ class PasswordResetConfirmView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+
+class ProfileView(generics.RetrieveUpdateAPIView):
+
+    permission_classes = [IsAuthenticated]
+
+    serializer_class = ProfileSerializer
+
+    http_method_names = [
+        "get",
+        "patch",
+        "head",
+        "options",
+    ]
+
+    def get_object(self):
+        return self.request.user
+
+class ChangePasswordView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    throttle_classes = [PasswordResetRateThrottle]
+
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Change Password",
+        description=(
+            "Change the authenticated user's password "
+            "after verifying the current password."
+        ),
+        request=ChangePasswordSerializer,
+        responses={
+            200: OpenApiResponse(
+                description="Password changed successfully."
+            ),
+            400: OpenApiResponse(
+                description="Invalid current password or new password."
+            ),
+            401: OpenApiResponse(
+                description="Authentication required."
+            ),
+            429: OpenApiResponse(
+                description="Too many requests."
+            ),
+        },
+    )
+    def post(self, request):
+
+        serializer = ChangePasswordSerializer(
+            data=request.data
+        )
+
+        serializer.is_valid(raise_exception=True)
+
+        data = serializer.validated_data
+
+        error = None
+
+        with transaction.atomic():
+
+            user = User.objects.select_for_update().get(
+                pk=request.user.pk
+            )
+
+            # Check current password
+            if not user.check_password(data["current_password"]):
+
+                error = {
+                    "current_password": [
+                        "رمز عبور فعلی اشتباه است."
+                    ]
+                }
+
+            else:
+
+                # Validate new password using Django validators
+                try:
+
+                    validate_password(
+                        data["new_password"],
+                        user=user
+                    )
+
+                except DjangoValidationError as exc:
+
+                    error = {
+                        "new_password": exc.messages
+                    }
+
+                else:
+
+                    # Save new password
+                    user.set_password(
+                        data["new_password"]
+                    )
+
+                    user.save(
+                        update_fields=["password"]
+                    )
+
+                    now = timezone.now()
+
+                    # Invalidate unused password reset OTPs
+                    OTPChallenge.objects.filter(
+                        user=user,
+                        purpose=OTPChallenge.Purpose.PASSWORD_RESET,
+                        consumed_at__isnull=True,
+                    ).update(
+                        expires_at=now
+                    )
+
+                    # Revoke all outstanding refresh tokens
+                    for token in OutstandingToken.objects.filter(
+                        user=user
+                    ):
+
+                        BlacklistedToken.objects.get_or_create(
+                            token=token
+                        )
+
+        if error:
+
+            return Response(
+                error,
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Remove refresh cookie
+        response = Response(
+            {
+                "detail": (
+                    "رمز عبور با موفقیت تغییر کرد. "
+                    "لطفاً مجدداً وارد شوید."
+                )
+            },
+            status=status.HTTP_200_OK
+        )
+
+        clear_refresh_cookie(response)
+
+        return response

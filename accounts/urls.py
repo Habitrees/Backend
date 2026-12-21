@@ -13,6 +13,8 @@ from .views import (
     CsrfTokenView,
     CookieTokenRefreshView,
     CookieTokenBlacklistView,
+    ProfileView,
+    ChangePasswordView,
 )
 
 urlpatterns = [
@@ -75,5 +77,17 @@ urlpatterns = [
         "password-reset/confirm/",
         PasswordResetConfirmView.as_view(),
         name="password-reset-confirm",
+    ),
+
+    path(
+        "profile/",
+        ProfileView.as_view(),
+        name="profile",
+    ),
+
+    path(
+        "change-password/",
+        ChangePasswordView.as_view(),
+        name="change-password",
     ),
 ]
