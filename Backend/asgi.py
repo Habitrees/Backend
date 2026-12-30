@@ -18,7 +18,19 @@ from channels.routing import (
 
 from channels.security.websocket import OriginValidator
 
-from groups.routing import websocket_urlpatterns
+from groups.routing import (
+    websocket_urlpatterns as group_websocket_urlpatterns,
+)
+
+from notifications.routing import (
+    websocket_urlpatterns as notification_websocket_urlpatterns,
+)
+
+
+websocket_urlpatterns = [
+    *group_websocket_urlpatterns,
+    *notification_websocket_urlpatterns,
+]
 
 
 application = ProtocolTypeRouter({

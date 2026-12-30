@@ -32,3 +32,4 @@ argon2-cffi==25.1.0
 channels
 channels-redis
 daphne
+redis>=5,<7

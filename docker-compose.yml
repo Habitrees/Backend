@@ -42,6 +42,18 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-
+  reminder-worker:
+    build: .
+    command: python manage.py run_reminder_worker --interval 30
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 volumes:
   postgres_data:

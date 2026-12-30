@@ -69,14 +69,34 @@ class PlantInputSerializer(serializers.Serializer):
 
 class ReminderInputSerializer(serializers.Serializer):
     enabled = serializers.BooleanField(required=False, default=False)
-    local_time = serializers.TimeField(required=False, allow_null=True, default=None)
-    message = serializers.CharField(required=False, allow_blank=True, max_length=500, default="")
+
+    local_time = serializers.TimeField(
+        required=False,
+        allow_null=True,
+        default=None,
+    )
+
+    remind_before_minutes = serializers.IntegerField(
+        min_value=0,
+        max_value=1440,
+        required=False,
+        default=120,
+    )
+
+    message = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=500,
+        default="",
+    )
 
     def validate(self, attrs):
         if attrs.get("enabled") and attrs.get("local_time") is None:
-            raise serializers.ValidationError({"local_time": "برای یادآوری فعال، زمان را انتخاب کنید."})
-        return attrs
+            raise serializers.ValidationError({
+                "local_time": "برای یادآوری فعال، ساعت انجام عادت را انتخاب کنید."
+            })
 
+        return attrs
 
 class ChallengeCreateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=150)
@@ -99,7 +119,13 @@ class ChallengeCreateSerializer(serializers.Serializer):
         allow_null=True,
         default=None,
     )
-    unit = serializers.CharField(max_length=32, required=False, allow_null=True, default=None)
+    unit = serializers.CharField(
+    max_length=32,
+    required=False,
+    allow_null=True,
+    allow_blank=True,
+    default=None,
+    )
 
     period_type = serializers.ChoiceField(choices=ChallengeVersion.Period.choices)
     schedule_rule = ScheduleRuleSerializer(required=False, default=dict)
@@ -178,8 +204,6 @@ class ChallengeCreateSerializer(serializers.Serializer):
                 raise serializers.ValidationError({"schedule_rule": "برای برنامه ماهانه فقط month_day مجاز است."})
         attrs["schedule_rule"] = rule
 
-        if attrs["streak_policy"] == "flexible" and period_type != "daily":
-            raise serializers.ValidationError({"streak_policy": "حالت انعطاف‌پذیر فعلاً فقط برای برنامه روزانه مجاز است."})
 
         # Check at least one scheduled interval exists in the challenge window.
         duration = attrs.get("duration_days", DEFAULT_DURATION_DAYS)
@@ -343,18 +367,22 @@ class ChallengeReadSerializer(serializers.ModelSerializer):
     def get_reminder(self, obj):
         participation = self._participation(obj)
         reminder = participation.reminders.order_by("id").first()
+
         if reminder:
             return {
                 "enabled": reminder.enabled,
                 "local_time": reminder.local_time.isoformat() if reminder.local_time else None,
                 "timezone": reminder.timezone,
                 "message": reminder.message,
+                "remind_before_minutes": reminder.remind_before_minutes,
             }
+
         return {
             "enabled": False,
             "local_time": None,
             "timezone": self._version(obj).timezone,
             "message": "",
+            "remind_before_minutes": 120,
         }
 
     def get_participation_id(self, obj):

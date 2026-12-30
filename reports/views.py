@@ -1,8 +1,8 @@
 from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.exceptions import ValidationError
 
 from .serializers import (
     GrowthReportQuerySerializer,
@@ -23,12 +23,25 @@ class GrowthReportView(APIView):
                 str,
                 required=False,
                 enum=["daily", "weekly", "monthly"],
+                description="Used with date for the existing daily/weekly/monthly report.",
             ),
             OpenApiParameter(
                 "date",
                 str,
                 required=False,
-                description="Jalali date: YYYY-MM-DD",
+                description="Jalali anchor date: YYYY-MM-DD. Used with period.",
+            ),
+            OpenApiParameter(
+                "start_date",
+                str,
+                required=False,
+                description="Jalali custom range start date: YYYY-MM-DD. Must be sent with end_date.",
+            ),
+            OpenApiParameter(
+                "end_date",
+                str,
+                required=False,
+                description="Jalali custom range end date: YYYY-MM-DD. Inclusive.",
             ),
             OpenApiParameter("habit_id", int, required=False),
             OpenApiParameter(
@@ -53,19 +66,14 @@ class GrowthReportView(APIView):
         responses={200: GrowthReportResponseSerializer},
     )
     def get(self, request):
-        serializer = GrowthReportQuerySerializer(
-            data=request.query_params
-        )
+        serializer = GrowthReportQuerySerializer(data=request.query_params)
 
         allowed = set(serializer.fields)
-
         unknown = set(request.query_params.keys()) - allowed
-
         if unknown:
             raise ValidationError({
                 "query": (
-                    f"پارامتر نامعتبر: "
-                    f"{', '.join(sorted(unknown))}"
+                    f"پارامتر نامعتبر: {', '.join(sorted(unknown))}"
                 )
             })
 
@@ -75,10 +83,4 @@ class GrowthReportView(APIView):
             request.user,
             serializer.validated_data,
         )
-
         return Response(data)
-
-
-from django.shortcuts import render
-
-# Create your views here.

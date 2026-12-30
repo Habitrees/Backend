@@ -1,3 +1,4 @@
+from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -138,3 +139,77 @@ def test_report_does_not_expose_another_users_habit(client, make_user, today_jal
         {"habit_id": created.data["id"], "date": today_jalali},
     )
     assert response.status_code == 404
+
+
+
+def test_custom_date_range_report_returns_daily_points_and_real_logs(
+    client, habit_id, user
+):
+    today = timezone.localdate(timezone=ZoneInfo(user.timezone))
+    end = today + timedelta(days=4)
+    start_jalali = format_jalali_date(today)
+    end_jalali = format_jalali_date(end)
+
+    log_response = client.put(
+        reverse("challenges:log", args=[habit_id, start_jalali]),
+        {},
+        format="json",
+    )
+    assert log_response.status_code == 200, log_response.data
+
+    response = client.get(
+        reverse("reports:growth"),
+        {
+            "start_date": start_jalali,
+            "end_date": end_jalali,
+        },
+    )
+
+    assert response.status_code == 200, response.data
+    assert response.data["period"] == "custom"
+    assert response.data["date"] == end_jalali
+    assert response.data["range"]["start_date"] == start_jalali
+    assert response.data["range"]["end_date"] == end_jalali
+    assert response.data["chart"]["axis"] == "days"
+    assert len(response.data["chart"]["points"]) == 5
+    assert response.data["chart"]["points"][0]["date"] == start_jalali
+    assert response.data["chart"]["points"][0]["success"] == 1
+    assert response.data["summary"]["success_count"] == 1
+    assert response.data["summary"]["pending_count"] == 4
+
+
+def test_custom_date_range_requires_both_dates(client, today_jalali):
+    response = client.get(
+        reverse("reports:growth"),
+        {"start_date": today_jalali},
+    )
+    assert response.status_code == 400
+
+
+def test_custom_date_range_rejects_end_before_start(client, user):
+    today = timezone.localdate(timezone=ZoneInfo(user.timezone))
+    start_jalali = format_jalali_date(today)
+    end_jalali = format_jalali_date(today - timedelta(days=1))
+
+    response = client.get(
+        reverse("reports:growth"),
+        {
+            "start_date": start_jalali,
+            "end_date": end_jalali,
+        },
+    )
+    assert response.status_code == 400
+
+
+def test_custom_date_range_rejects_period_and_date_parameters(
+    client, today_jalali
+):
+    response = client.get(
+        reverse("reports:growth"),
+        {
+            "start_date": today_jalali,
+            "end_date": today_jalali,
+            "period": "daily",
+        },
+    )
+    assert response.status_code == 400

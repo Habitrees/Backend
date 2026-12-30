@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from challenges.calendar_utils import format_jalali_date, jalali_weekday
-from challenges.models import Challenge, HabitLog, Participation
+from challenges.models import Challenge, ChallengeVersion, HabitLog, Participation
 from groups.models import HabitGroup, GroupInviteLink, GroupInvitation, GroupMember
 
 pytestmark = pytest.mark.django_db
@@ -289,3 +289,107 @@ def test_late_member_has_no_periods_before_join(users, payload, today, monkeypat
     ensure_member_periods(participation, current_version(challenge), today=later)
     assert participation.periods.count() == 2
     assert participation.periods.first().starts_at.astimezone(zone).date() == later
+
+@pytest.mark.parametrize(
+    ("habit_kind", "binary_value", "expected_done"),
+    [
+        ("positive", True, True),
+        ("positive", False, False),
+        ("negative", True, False),
+        ("negative", False, True),
+    ],
+)
+def test_group_binary_log_supports_done_and_not_done(
+    users,
+    payload,
+    today,
+    habit_kind,
+    binary_value,
+    expected_done,
+):
+    owner = users[0]
+    api = client(owner)
+
+    group_payload = {
+        **payload,
+        "challenge": {
+            **payload["challenge"],
+            "habit_kind": habit_kind,
+            "goal_type": "binary",
+            "target_value": None,
+            "unit": None,
+            "duration_days": 1,
+            "period_type": "daily",
+            "schedule_rule": {},
+        },
+    }
+
+    group = create(api, group_payload)
+    day = format_jalali_date(today)
+
+    response = api.put(
+        path(group, f"logs/{day}/"),
+        {"binary_value": binary_value},
+        format="json",
+    )
+
+    assert response.status_code == 200, response.data
+    assert response.data["challenge"]["done_today"] is expected_done
+
+    log = HabitLog.objects.get(
+        period__participation__user=owner
+    )
+
+    assert log.binary_value is binary_value
+    assert log.numeric_delta is None
+
+
+def test_group_binary_log_rejects_numeric_value(
+    users,
+    payload,
+    today,
+):
+    api = client(users[0])
+
+    group_payload = {
+        **payload,
+        "challenge": {
+            **payload["challenge"],
+            "goal_type": "binary",
+            "target_value": None,
+            "unit": None,
+            "duration_days": 1,
+        },
+    }
+
+    group = create(api, group_payload)
+    day = format_jalali_date(today)
+
+    response = api.put(
+        path(group, f"logs/{day}/"),
+        {"numeric_value": 10},
+        format="json",
+    )
+
+    assert response.status_code == 400
+def test_group_binary_goal_accepts_blank_unit_and_stores_null(users, payload):
+    api = client(users[0])
+
+    group_payload = {
+        **payload,
+        "challenge": {
+            **payload["challenge"],
+            "goal_type": "binary",
+            "target_value": None,
+            "unit": "",
+        },
+    }
+
+    group = create(api, group_payload)
+
+    version = ChallengeVersion.objects.get(
+        challenge_id=group["challenge"]["id"]
+    )
+
+    assert version.unit is None
+    assert group["challenge"]["goal"]["unit"] is None
