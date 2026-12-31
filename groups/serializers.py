@@ -28,7 +28,15 @@ class GroupChallengeInput(ChallengeCreateSerializer):
             unknown = set(data) - set(self.fields)
             if unknown:
                 raise serializers.ValidationError({key: 'فیلد ناشناخته است.' for key in sorted(unknown)})
-            for key, fields in [('plant', {'species', 'nickname'}), ('reminder', {'enabled', 'local_time', 'message'})]:
+            for key, fields in [
+                    ('plant', {'species', 'nickname'}),
+                    ('reminder', {
+                        'enabled',
+                        'local_time',
+                        'remind_before_minutes',
+                        'message',
+                    }),
+                ]:
                 if isinstance(data.get(key), dict) and set(data[key]) - fields:
                     raise serializers.ValidationError({key: 'فیلد ناشناخته است.'})
         return super().to_internal_value(data)
@@ -182,12 +190,19 @@ class LinkRead(serializers.ModelSerializer):
         fields = ['id', 'expires_at', 'revoked_at', 'created_at']
 
 
+
 class LinkCreated(LinkRead):
     token = serializers.CharField()
     share_path = serializers.CharField()
+    share_url = serializers.CharField()
 
     class Meta(LinkRead.Meta):
-        fields = LinkRead.Meta.fields + ['token', 'share_path']
+        fields = LinkRead.Meta.fields + [
+            'token',
+            'share_path',
+            'share_url',
+        ]
+
 
 
 class JoinResult(serializers.Serializer):

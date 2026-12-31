@@ -206,9 +206,19 @@ def _empty_counts():
 def build_growth_report(user, filters):
     """Build a live report from Challenge, HabitPeriod, and HabitLog records."""
     user_zone = _user_zone(user)
-    anchor = filters.get("date") or timezone.localdate(timezone=user_zone)
-    period_type = filters.get("period", "weekly")
-    range_start, range_end = _range_bounds(period_type, anchor)
+    custom_range = filters.get("start_date") is not None
+
+    if custom_range:
+        range_start = filters["start_date"]
+        range_end = filters["end_date"]
+        # In custom-range mode, "date" is represented by the range end.
+        # The actual inclusive bounds are always available in the "range" object.
+        anchor = range_end
+        period_type = "custom"
+    else:
+        anchor = filters.get("date") or timezone.localdate(timezone=user_zone)
+        period_type = filters.get("period", "weekly")
+        range_start, range_end = _range_bounds(period_type, anchor)
 
     participations = _load_user_participations(user)
     options = [option for p in participations if (option := _habit_option(p)) is not None]
@@ -310,7 +320,25 @@ def build_growth_report(user, filters):
     completed_habits = sum(1 for p in selected if p.status == "completed")
 
     chart_points = []
-    if period_type == "daily":
+    if period_type == "custom":
+        day = range_start
+        while day <= range_end:
+            counts = _empty_counts()
+            for event in events_by_date.get(day, []):
+                counts[event["status"]] += 1
+
+            jalali_date = format_jalali_date(day)
+            weekday = WEEKDAY_NAMES[(day.weekday() + 2) % 7]
+            chart_points.append({
+                "key": jalali_date,
+                "label": jalali_date,
+                "date": jalali_date,
+                "weekday": weekday,
+                **counts,
+            })
+            day += timedelta(days=1)
+        chart_axis = "days"
+    elif period_type == "daily":
         for participation in selected:
             option = selected_options.get(participation.pk)
             if option is None:
@@ -367,19 +395,37 @@ def build_growth_report(user, filters):
         "value": 0, "unit": "روز", "habit_id": None, "habit_title": None,
     })
 
-    previous_anchor = _shift_anchor(anchor, period_type, -1)
-    next_anchor = _shift_anchor(anchor, period_type, 1)
+    if custom_range:
+        range_length = (range_end - range_start).days + 1
+        previous_start = range_start - timedelta(days=range_length)
+        previous_end = range_start - timedelta(days=1)
+        next_start = range_end + timedelta(days=1)
+        next_end = next_start + timedelta(days=range_length - 1)
+        previous_anchor = previous_start
+        next_anchor = next_start
+    else:
+        previous_anchor = _shift_anchor(anchor, period_type, -1)
+        next_anchor = _shift_anchor(anchor, period_type, 1)
+
+    range_data = {
+        "start_date": format_jalali_date(range_start),
+        "end_date": format_jalali_date(range_end),
+        "timezone": str(user_zone),
+        "previous_date": format_jalali_date(previous_anchor),
+        "next_date": format_jalali_date(next_anchor),
+    }
+    if custom_range:
+        range_data.update({
+            "previous_start_date": format_jalali_date(previous_start),
+            "previous_end_date": format_jalali_date(previous_end),
+            "next_start_date": format_jalali_date(next_start),
+            "next_end_date": format_jalali_date(next_end),
+        })
 
     return {
         "period": period_type,
         "date": format_jalali_date(anchor),
-        "range": {
-            "start_date": format_jalali_date(range_start),
-            "end_date": format_jalali_date(range_end),
-            "timezone": str(user_zone),
-            "previous_date": format_jalali_date(previous_anchor),
-            "next_date": format_jalali_date(next_anchor),
-        },
+        "range": range_data,
         "filters": {
             "habit_id": filters.get("habit_id"),
             "habit_kind": filters.get("habit_kind", "all"),

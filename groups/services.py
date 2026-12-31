@@ -179,7 +179,17 @@ def current_input(challenge, participation):
         'period_type': version.period_type, 'schedule_rule': version.schedule_rule,
         'streak_policy': version.streak_policy, 'policy_config': version.policy_config,
         'plant': {'species': participation.plant.species.code, 'nickname': participation.plant.nickname},
-        'reminder': {'enabled': reminder.enabled, 'local_time': reminder.local_time, 'message': reminder.message} if reminder else {'enabled': False, 'local_time': None, 'message': ''},
+        'reminder': {
+            'enabled': reminder.enabled,
+            'local_time': reminder.local_time,
+            'remind_before_minutes': reminder.remind_before_minutes,
+            'message': reminder.message,
+        } if reminder else {
+            'enabled': False,
+            'local_time': None,
+            'remind_before_minutes': 120,
+            'message': '',
+        },
     }
 
 
@@ -320,12 +330,21 @@ def derive_token(group_id, nonce):
     return base64.urlsafe_b64encode(digest).decode().rstrip('=')
 
 
+
 def expose_link(link):
     token = derive_token(link.group_id, link.token_nonce)
+
     if not hmac.compare_digest(hash_token(token), link.token_hash):
         raise NotFound('لینک نیاز به تولید مجدد دارد.')
+
     link.token = token
+
     link.share_path = '/groups/join?token=' + token
+
+    link.share_url = (
+        settings.FRONTEND_BASE_URL + link.share_path
+    )
+
     return link
 
 

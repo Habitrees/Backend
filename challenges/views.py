@@ -145,8 +145,14 @@ def merge_patch(obj, incoming):
         "reminder": {
             "enabled": reminder.enabled,
             "local_time": reminder.local_time,
+            "remind_before_minutes": reminder.remind_before_minutes,
             "message": reminder.message,
-        } if reminder else {"enabled": False, "local_time": None, "message": ""},
+        } if reminder else {
+            "enabled": False,
+            "local_time": None,
+            "remind_before_minutes": 120,
+            "message": "",
+        },
     }
 
     for key, value in incoming.items():
