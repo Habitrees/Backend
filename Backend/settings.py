@@ -45,7 +45,7 @@ ALLOWED_HOSTS = [
 
 FRONTEND_BASE_URL = os.getenv(
     "FRONTEND_BASE_URL",
-    "http://localhost:5173"
+    "http://habitree.ir",
 ).rstrip("/")
 
 # Application definition
@@ -191,12 +191,10 @@ MAILERS = {
 
 
 CORS_ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv(
-        "CORS_ALLOWED_ORIGINS",
-        "http://localhost:5173",
-    ).split(",")
-    if origin.strip()
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://habitree-n8n.liara.run",
+    "http://habitree.ir",
 ]
 
 
