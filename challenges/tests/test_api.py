@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from challenges.calendar_utils import format_jalali_date
-from challenges.models import HabitLog, HabitPeriod
+from challenges.models import HabitLog, HabitPeriod, ChallengeVersion
 
 pytestmark = pytest.mark.django_db
 
@@ -228,3 +228,138 @@ def test_patch_title_and_description(create_habit, api_client):
     assert response.status_code == 200, response.data
     assert response.data["title"] == "عنوان جدید"
     assert response.data["description"] == "توضیح جدید"
+
+
+
+
+@pytest.mark.parametrize(
+    ("period_type", "streak_policy", "duration_days", "schedule_rule"),
+    [
+        ("daily", "strict", 2, {}),
+        ("daily", "flexible", 2, {}),
+        ("weekly", "strict", 14, {"weekdays": [0, 3]}),
+        ("weekly", "flexible", 14, {"weekdays": [0, 3]}),
+        ("monthly", "strict", 70, {"month_day": 15}),
+        ("monthly", "flexible", 70, {"month_day": 15}),
+    ],
+)
+def test_create_challenge_supports_all_period_and_streak_combinations(
+    api_client,
+    habit_payload,
+    period_type,
+    streak_policy,
+    duration_days,
+    schedule_rule,
+):
+    payload = {
+        **habit_payload,
+        "period_type": period_type,
+        "streak_policy": streak_policy,
+        "duration_days": duration_days,
+        "schedule_rule": schedule_rule,
+    }
+
+    response = api_client.post(
+        list_url(),
+        payload,
+        format="json",
+    )
+
+    assert response.status_code == 201, response.data
+    assert response.data["schedule"]["period_type"] == period_type
+    assert response.data["schedule"]["schedule_rule"] == schedule_rule
+
+    version = ChallengeVersion.objects.get(
+        challenge_id=response.data["id"]
+    )
+
+    assert version.streak_policy == streak_policy
+
+@pytest.mark.parametrize(
+    ("habit_kind", "binary_value", "expected_done"),
+    [
+        ("positive", True, True),
+        ("positive", False, False),
+        ("negative", True, False),
+        ("negative", False, True),
+    ],
+)
+def test_binary_log_supports_done_and_not_done(
+    create_habit,
+    api_client,
+    today_jalali,
+    habit_kind,
+    binary_value,
+    expected_done,
+):
+    pk, _ = create_habit(
+        duration_days=1,
+        habit_kind=habit_kind,
+        goal_type="binary",
+        target_value=None,
+        unit=None,
+    )
+
+    response = api_client.put(
+        log_url(pk, today_jalali),
+        {"binary_value": binary_value},
+        format="json",
+    )
+
+    assert response.status_code == 200, response.data
+    assert response.data["done_today"] is expected_done
+
+    log = HabitLog.objects.get(period__participation__challenge_id=pk)
+    assert log.binary_value is binary_value
+    assert log.numeric_delta is None
+
+
+def test_binary_log_rejects_numeric_value(
+    create_habit,
+    api_client,
+    today_jalali,
+):
+    pk, _ = create_habit(
+        duration_days=1,
+        goal_type="binary",
+        target_value=None,
+        unit=None,
+    )
+
+    response = api_client.put(
+        log_url(pk, today_jalali),
+        {"numeric_value": 10},
+        format="json",
+    )
+
+    assert response.status_code == 400
+
+def test_binary_goal_accepts_blank_unit_and_stores_null(create_habit):
+    pk, data = create_habit(
+        goal_type="binary",
+        target_value=None,
+        unit="",
+    )
+
+    version = ChallengeVersion.objects.get(challenge_id=pk)
+
+    assert version.unit is None
+    assert data["goal"]["unit"] is None
+
+
+@pytest.mark.parametrize("goal_type", ["time", "count"])
+def test_numeric_goal_rejects_blank_unit(
+    api_client,
+    habit_payload,
+    goal_type,
+):
+    payload = {
+        **habit_payload,
+        "goal_type": goal_type,
+        "unit": "",
+    }
+
+    response = api_client.post(list_url(), payload, format="json")
+
+    assert response.status_code == 400
+    assert "unit" in response.data

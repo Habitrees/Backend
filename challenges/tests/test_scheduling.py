@@ -64,15 +64,80 @@ def test_monthly_one_day_per_jalali_month():
     ]
 
 
-def test_flexible_allows_one_rest_day_per_persian_week():
+
+def test_flexible_allows_one_consecutive_missed_period():
     start = jalali_to_gregorian(1405, 9, 10)
     dates = [start + timedelta(days=i) for i in range(5)]
+
     rows = [
         (day, day, ok, "flexible", "daily")
-        for day, ok in zip(dates, [True, False, True, False, True])
+        for day, ok in zip(
+            dates,
+            [True, False, True, False, True]
+        )
     ]
-    current, best = streak(rows, dates[-1] + timedelta(days=1))
-    assert (current, best) == (1, 2)
+
+    current, best = streak(
+        rows,
+        dates[-1] + timedelta(days=1)
+    )
+
+    assert (current, best) == (3, 3)
+
+
+def test_flexible_resets_after_two_consecutive_misses():
+    start = jalali_to_gregorian(1405, 9, 10)
+    dates = [start + timedelta(days=i) for i in range(5)]
+
+    rows = [
+        (day, day, ok, "flexible", "daily")
+        for day, ok in zip(
+            dates,
+            [True, False, False, True, True]
+        )
+    ]
+
+    current, best = streak(
+        rows,
+        dates[-1] + timedelta(days=1)
+    )
+
+    assert (current, best) == (2, 2)
+
+
+def test_flexible_works_for_weekly_periods():
+    start = jalali_to_gregorian(1405, 9, 10)
+
+    rows = [
+        (start, start + timedelta(days=4), True, "flexible", "weekly"),
+        (start + timedelta(days=7), start + timedelta(days=11), False, "flexible", "weekly"),
+        (start + timedelta(days=14), start + timedelta(days=18), True, "flexible", "weekly"),
+    ]
+
+    current, best = streak(
+        rows,
+        start + timedelta(days=22)
+    )
+
+    assert (current, best) == (2, 2)
+
+
+def test_flexible_works_for_monthly_periods():
+    start = jalali_to_gregorian(1405, 9, 10)
+
+    rows = [
+        (start, start, True, "flexible", "monthly"),
+        (start + timedelta(days=30), start + timedelta(days=30), False, "flexible", "monthly"),
+        (start + timedelta(days=60), start + timedelta(days=60), True, "flexible", "monthly"),
+    ]
+
+    current, best = streak(
+        rows,
+        start + timedelta(days=90)
+    )
+
+    assert (current, best) == (2, 2)
+
 
 
 def test_open_week_period_is_not_failed_before_last_selected_day():

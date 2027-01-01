@@ -22,3 +22,6 @@ htmlcov
 
 # Generated static files
 staticfiles/
+
+# PostgreSQL backups
+*.sql

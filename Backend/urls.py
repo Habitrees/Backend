@@ -53,4 +53,6 @@ urlpatterns = [
     path("api/groups/", include("groups.urls")),
 
     path("api/reports/", include("reports.urls")),
+    path("api/notifications/", include("notifications.urls")),
+
 ]

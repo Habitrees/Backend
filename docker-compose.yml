@@ -45,6 +45,16 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-
+  reminder-worker:
+    build: .
+    command: ["python", "manage.py", "run_reminder_worker"]
+    restart: unless-stopped
+    env_file:
+      - production.env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 volumes:
   postgres_data:

@@ -94,36 +94,45 @@ def persian_week_start(day: date) -> date:
     return day - timedelta(days=jalali_weekday(day))
 
 
-def streak(rows, today: date):
-    """Rows: (first_due, last_due, success, policy, period_type).
 
-    A streak counts successful scheduled periods: days for daily habits,
-    weeks for weekly habits, and months for monthly habits. Flexible policy
-    allows one missed daily period per Persian week without incrementing it.
+def streak(rows, today: date):
     """
-    current = best = 0
-    used_rest_weeks = set()
+    Rows:
+        (first_due, last_due, success, policy, period_type)
+
+    Strict:
+        Any missed completed period resets the streak.
+
+    Flexible:
+        One missed completed period can be recovered
+        by succeeding in the next scheduled period.
+
+        Two consecutive missed periods reset the streak.
+
+    Works for daily, weekly and monthly periods.
+    """
+    current = 0
+    best = 0
+    pending_miss = False
 
     for first_due, last_due, is_success, policy, period_type in rows:
         if first_due > today:
             break
+
         if is_success:
             current += 1
             best = max(best, current)
+            pending_miss = False
             continue
 
-        # The current interval is not a failure until its last scheduled date
-        # has passed in the user's local calendar.
-        if last_due < today:
-            week_key = persian_week_start(last_due)
-            if (
-                policy == "flexible"
-                and period_type == "daily"
-                and current > 0
-                and week_key not in used_rest_weeks
-            ):
-                used_rest_weeks.add(week_key)
-            else:
-                current = 0
+        # Do not count an unfinished period as a failure.
+        if last_due >= today:
+            continue
+
+        if policy == "flexible" and current > 0 and not pending_miss:
+            pending_miss = True
+        else:
+            current = 0
+            pending_miss = False
 
     return current, best
