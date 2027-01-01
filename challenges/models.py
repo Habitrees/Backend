@@ -197,7 +197,10 @@ class Reminder(models.Model):
 
     local_time = models.TimeField(null=True, blank=True)
 
-    remind_before_minutes = models.PositiveSmallIntegerField(default=120)
+    remind_before_minutes = models.PositiveSmallIntegerField(
+        default=120,
+        db_default=120,
+    )
 
     timezone = models.CharField(max_length=64)
     message = models.TextField(blank=True, default="")
