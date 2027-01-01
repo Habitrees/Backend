@@ -43,7 +43,10 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-
+FRONTEND_BASE_URL = os.getenv(
+    "FRONTEND_BASE_URL",
+    "http://habitree.ir",
+).rstrip("/")
 
 # Application definition
 
@@ -64,6 +67,7 @@ INSTALLED_APPS = [
     "accounts",
     "challenges.apps.ChallengesConfig",
     "groups.apps.GroupsConfig",
+    "notifications.apps.NotificationsConfig",
 ]
 
 MIDDLEWARE = [
@@ -410,3 +414,11 @@ CACHES = {
 
 CHAT_MAX_MESSAGE_LENGTH = 2000
 CHAT_TICKET_TTL = 30
+
+NOTIFICATION_WS_TICKET_TTL = int(
+    os.getenv("NOTIFICATION_WS_TICKET_TTL", "60")
+)
+
+REMINDER_WORKER_INTERVAL_SECONDS = int(
+    os.getenv("REMINDER_WORKER_INTERVAL_SECONDS", "30")
+)

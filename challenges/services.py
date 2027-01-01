@@ -134,10 +134,11 @@ def save_plant(participation, plant):
 def save_reminder(participation, reminder, timezone_name):
     reminder = reminder or {}
     values = {
-        "enabled": reminder.get("enabled", False),
-        "local_time": reminder.get("local_time"),
-        "timezone": timezone_name,
-        "message": reminder.get("message", ""),
+    "enabled": reminder.get("enabled", False),
+    "local_time": reminder.get("local_time"),
+    "remind_before_minutes": reminder.get("remind_before_minutes", 120),
+    "timezone": timezone_name,
+    "message": reminder.get("message", ""),
     }
     # The UI has one reminder per habit. Remove any legacy duplicates first.
     existing = participation.reminders.order_by("id").first()

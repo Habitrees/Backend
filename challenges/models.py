@@ -189,8 +189,16 @@ class UserPlant(models.Model):
 
 
 class Reminder(models.Model):
-    participation = models.ForeignKey(Participation, on_delete=models.CASCADE, related_name="reminders")
+    participation = models.ForeignKey(
+        Participation,
+        on_delete=models.CASCADE,
+        related_name="reminders",
+    )
+
     local_time = models.TimeField(null=True, blank=True)
+
+    remind_before_minutes = models.PositiveSmallIntegerField(default=120)
+
     timezone = models.CharField(max_length=64)
     message = models.TextField(blank=True, default="")
     enabled = models.BooleanField(default=False)
@@ -205,6 +213,10 @@ class Reminder(models.Model):
             models.CheckConstraint(
                 condition=models.Q(enabled=False) | models.Q(local_time__isnull=False),
                 name="enabled_reminder_requires_time",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(remind_before_minutes__lte=1440),
+                name="valid_reminder_lead_minutes",
             ),
         ]
 

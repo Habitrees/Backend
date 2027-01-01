@@ -525,3 +525,7 @@ $RECYCLE.BIN/
 # Production environment secrets
 production.env
 .env.production
+
+
+# PostgreSQL backups
+*.sql

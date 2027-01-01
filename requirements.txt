@@ -1,4 +1,3 @@
-
 asgiref==3.13.0
 attrs==26.1.0
 colorama==0.4.6
@@ -34,3 +33,4 @@ whitenoise>=6.9,<7
 channels
 channels-redis
 daphne
+redis>=5,<7
